@@ -1,0 +1,210 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", "Noto Sans Kannada", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Kannada", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-forest-950: #0d2b1a;
+  --color-forest-900: #14432a;
+  --color-forest-800: #1b5936;
+  --color-leaf-700: #1f6b3f;
+  --color-leaf-600: #2a854e;
+  --color-leaf-100: #e7f3ea;
+  --color-leaf-50: #f3f9f4;
+  --color-earth-800: #5d3a1e;
+  --color-earth-700: #754a26;
+  --color-earth-100: #f6ede4;
+  --color-earth-50: #fbf6f1;
+  --color-gold-600: #b3800d;
+  --color-gold-500: #c89417;
+  --color-gold-100: #fbf3db;
+  --color-gold-50: #fefaf0;
+  --color-canvas: #f6f8f4;
+  --color-border-soft: #dce5d8;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: #142419;
+  }
+
+  h1, h2, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid #1f6b3f;
+    outline-offset: 2px;
+  }
+}
+
+/* Gentle, GPU-composited animations respecting reduced-motion preferences */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes heroKenBurns {
+    0% {
+      transform: scale(1) translate3d(0, 0, 0);
+    }
+    50% {
+      transform: scale(1.06) translate3d(-1.2%, -0.8%, 0);
+    }
+    100% {
+      transform: scale(1) translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes leafDriftOne {
+    0% {
+      transform: translate3d(0, -10px, 0) rotate(0deg);
+      opacity: 0;
+    }
+    18% {
+      opacity: 0.45;
+    }
+    82% {
+      opacity: 0.35;
+    }
+    100% {
+      transform: translate3d(90px, 260px, 0) rotate(140deg);
+      opacity: 0;
+    }
+  }
+
+  @keyframes leafDriftTwo {
+    0% {
+      transform: translate3d(0, 0, 0) rotate(15deg);
+      opacity: 0;
+    }
+    20% {
+      opacity: 0.38;
+    }
+    80% {
+      opacity: 0.25;
+    }
+    100% {
+      transform: translate3d(-70px, 240px, 0) rotate(-110deg);
+      opacity: 0;
+    }
+  }
+
+  @keyframes sunSweep {
+    0%, 100% {
+      transform: translate3d(-8%, 0, 0) scale(1);
+      opacity: 0.22;
+    }
+    50% {
+      transform: translate3d(8%, 4%, 0) scale(1.08);
+      opacity: 0.36;
+    }
+  }
+
+  @keyframes fadeRise {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 12px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes progressShimmer {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(220%);
+    }
+  }
+
+  .animate-hero-bg {
+    animation: heroKenBurns 26s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .animate-leaf-1 {
+    animation: leafDriftOne 16s linear infinite;
+    will-change: transform, opacity;
+  }
+
+  .animate-leaf-2 {
+    animation: leafDriftTwo 20s linear 3s infinite;
+    will-change: transform, opacity;
+  }
+
+  .animate-leaf-3 {
+    animation: leafDriftOne 22s linear 7s infinite;
+    will-change: transform, opacity;
+  }
+
+  .animate-sun-sweep {
+    animation: sunSweep 14s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
+  .animate-fade-rise {
+    animation: fadeRise 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .animate-progress-shimmer {
+    animation: progressShimmer 2.1s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    will-change: transform;
+  }
+
+  .crop-card-hover {
+    transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .crop-card-hover:hover {
+    transform: translate3d(0, -3px, 0);
+    box-shadow: 0 12px 26px -14px rgba(20, 67, 42, 0.24);
+    border-color: #9ec3a8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-hero-bg,
+  .animate-leaf-1,
+  .animate-leaf-2,
+  .animate-leaf-3,
+  .animate-sun-sweep,
+  .animate-fade-rise,
+  .animate-progress-shimmer {
+    animation: none !important;
+  }
+  .crop-card-hover,
+  .crop-card-hover:hover {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* Soft subtle glass helper strictly for hero overlays */
+.hero-glass {
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+/* Subtle dot/linen paper texture for illustrated botanical crop cards */
+.botanical-grid-surface {
+  background-image: radial-gradient(rgba(20, 67, 42, 0.08) 1px, transparent 1px);
+  background-size: 16px 16px;
+}

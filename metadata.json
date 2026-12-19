@@ -1,0 +1,6 @@
+{
+  "name": "Krishi Suraksha",
+  "description": "Pesticide Usage Advisory and Organic Farming Awareness System combining soil-test validation, integrated pest management, and human-reviewed agricultural knowledge.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

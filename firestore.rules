@@ -1,0 +1,334 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core security primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'h05894179@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    // 1. UserProfile validation
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'country', 'state', 'preferredLanguage', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'country', 'state', 'preferredLanguage', 'farmName', 'totalArea', 'areaUnit', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && isValidNonEmptyString(data.displayName, 120)
+        && isValidString(data.country, 80)
+        && isValidString(data.state, 80)
+        && isValidNonEmptyString(data.preferredLanguage, 40)
+        && (!('farmName' in data) || isValidString(data.farmName, 120))
+        && (!('totalArea' in data) || (data.totalArea is number && data.totalArea >= 0 && data.totalArea <= 1000000))
+        && (!('areaUnit' in data) || data.areaUnit in ['acres', 'hectares', 'bigha'])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 2. AdminRole validation
+    function isValidAdminRole(data, adminId) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'grantedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'role', 'grantedAt'])
+        && isValidId(data.uid)
+        && data.uid == adminId
+        && isValidNonEmptyString(data.email, 200)
+        && data.role in ['reviewer', 'admin']
+        && data.grantedAt is timestamp;
+    }
+
+    // 3. SoilReport validation
+    function isValidSoilReport(data) {
+      return data.keys().hasAll(['userId', 'farmId', 'reportDate', 'extractionConfidence', 'sourceType', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'farmId', 'reportDate', 'ph', 'organicCarbon', 'nitrogen', 'phosphorus', 'potassium', 'electricalConductivity', 'micronutrients', 'units', 'laboratoryName', 'extractionConfidence', 'unreadableFields', 'sourceType', 'createdAt'])
+        && isValidId(data.userId)
+        && isValidId(data.farmId)
+        && isValidNonEmptyString(data.reportDate, 32)
+        && (!('ph' in data) || (data.ph is number && data.ph >= 0 && data.ph <= 14))
+        && (!('organicCarbon' in data) || (data.organicCarbon is number && data.organicCarbon >= 0 && data.organicCarbon <= 100))
+        && (!('nitrogen' in data) || (data.nitrogen is number && data.nitrogen >= 0 && data.nitrogen <= 50000))
+        && (!('phosphorus' in data) || (data.phosphorus is number && data.phosphorus >= 0 && data.phosphorus <= 50000))
+        && (!('potassium' in data) || (data.potassium is number && data.potassium >= 0 && data.potassium <= 50000))
+        && (!('electricalConductivity' in data) || (data.electricalConductivity is number && data.electricalConductivity >= 0 && data.electricalConductivity <= 100))
+        && (!('micronutrients' in data) || isValidString(data.micronutrients, 400))
+        && (!('units' in data) || isValidString(data.units, 200))
+        && (!('laboratoryName' in data) || isValidString(data.laboratoryName, 160))
+        && data.extractionConfidence in ['high', 'medium', 'low', 'manual']
+        && (!('unreadableFields' in data) || (
+          data.unreadableFields is list &&
+          data.unreadableFields.size() <= 20 &&
+          (data.unreadableFields.size() == 0 || isValidString(data.unreadableFields[0], 64))
+        ))
+        && data.sourceType in ['manual', 'image_ocr']
+        && data.createdAt is timestamp;
+    }
+
+    // 4. CropRecord validation
+    function isValidCropRecord(data) {
+      return data.keys().hasAll(['userId', 'farmId', 'cropName', 'season', 'growthStage', 'area', 'areaUnit', 'country', 'state', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'farmId', 'cropName', 'variety', 'season', 'growthStage', 'sowingDate', 'area', 'areaUnit', 'country', 'state', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && isValidId(data.farmId)
+        && isValidNonEmptyString(data.cropName, 100)
+        && (!('variety' in data) || isValidString(data.variety, 100))
+        && data.season in ['Kharif', 'Rabi', 'Zaid', 'Perennial', 'Year-round']
+        && isValidNonEmptyString(data.growthStage, 80)
+        && (!('sowingDate' in data) || isValidString(data.sowingDate, 32))
+        && data.area is number && data.area > 0 && data.area <= 100000
+        && data.areaUnit in ['acres', 'hectares', 'bigha']
+        && isValidNonEmptyString(data.country, 80)
+        && isValidNonEmptyString(data.state, 80)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 5. Observation validation
+    function isValidObservation(data) {
+      return data.keys().hasAll(['userId', 'cropId', 'symptom', 'severity', 'observedAt', 'confidence', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'cropId', 'symptom', 'pestName', 'severity', 'photoUrl', 'observedAt', 'confidence', 'createdAt'])
+        && isValidId(data.userId)
+        && isValidId(data.cropId)
+        && isValidNonEmptyString(data.symptom, 600)
+        && (!('pestName' in data) || isValidString(data.pestName, 120))
+        && data.severity in ['none', 'low', 'moderate', 'high']
+        && (!('photoUrl' in data) || isValidString(data.photoUrl, 500))
+        && isValidNonEmptyString(data.observedAt, 32)
+        && data.confidence in ['high', 'medium', 'low']
+        && data.createdAt is timestamp;
+    }
+
+    // 6. KnowledgeArticle validation
+    function isValidKnowledgeArticle(data) {
+      return data.keys().hasAll(['topic', 'crop', 'language', 'title', 'content', 'sources', 'reviewedBy', 'reviewedAt', 'status', 'version', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['topic', 'crop', 'language', 'title', 'content', 'sources', 'reviewedBy', 'reviewedAt', 'status', 'version', 'createdAt', 'updatedAt'])
+        && isValidNonEmptyString(data.topic, 160)
+        && isValidNonEmptyString(data.crop, 100)
+        && isValidNonEmptyString(data.language, 40)
+        && isValidNonEmptyString(data.title, 180)
+        && isValidNonEmptyString(data.content, 4000)
+        && isValidNonEmptyString(data.sources, 500)
+        && isValidNonEmptyString(data.reviewedBy, 160)
+        && isValidNonEmptyString(data.reviewedAt, 40)
+        && data.status in ['draft', 'reviewed', 'archived']
+        && isValidNonEmptyString(data.version, 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 7. ApprovedProduct validation
+    function isValidApprovedProduct(data) {
+      return data.keys().hasAll(['activeIngredient', 'targetPest', 'crop', 'country', 'state', 'formulation', 'labelDose', 'unit', 'ppe', 'firstAid', 'preHarvestInterval', 'restrictions', 'source', 'reviewedAt', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['activeIngredient', 'targetPest', 'crop', 'country', 'state', 'growthStage', 'formulation', 'labelDose', 'unit', 'ppe', 'reentryPrecautions', 'firstAid', 'storage', 'disposal', 'preHarvestInterval', 'restrictions', 'source', 'reviewedAt', 'status', 'createdAt', 'updatedAt'])
+        && isValidNonEmptyString(data.activeIngredient, 140)
+        && isValidNonEmptyString(data.targetPest, 140)
+        && isValidNonEmptyString(data.crop, 100)
+        && isValidNonEmptyString(data.country, 80)
+        && isValidNonEmptyString(data.state, 80)
+        && (!('growthStage' in data) || isValidString(data.growthStage, 80))
+        && isValidNonEmptyString(data.formulation, 100)
+        && isValidNonEmptyString(data.labelDose, 80)
+        && isValidNonEmptyString(data.unit, 60)
+        && isValidString(data.ppe, 400)
+        && (!('reentryPrecautions' in data) || isValidString(data.reentryPrecautions, 400))
+        && isValidString(data.firstAid, 500)
+        && (!('storage' in data) || isValidString(data.storage, 300))
+        && (!('disposal' in data) || isValidString(data.disposal, 300))
+        && isValidString(data.preHarvestInterval, 100)
+        && isValidString(data.restrictions, 500)
+        && isValidNonEmptyString(data.source, 300)
+        && isValidNonEmptyString(data.reviewedAt, 40)
+        && data.status in ['reviewed', 'pending_review', 'suspended', 'banned']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 8. Advisory validation
+    function isValidAdvisory(data) {
+      return data.keys().hasAll(['userId', 'country', 'state', 'cropName', 'inputs', 'recommendations', 'warnings', 'assumptions', 'confidence', 'generatedAt', 'reviewedKnowledgeVersion', 'reviewerStatus', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'country', 'state', 'cropName', 'inputs', 'recommendations', 'warnings', 'assumptions', 'confidence', 'generatedAt', 'reviewedKnowledgeVersion', 'reviewerStatus', 'reviewerNotes', 'updatedAt'])
+        && isValidId(data.userId)
+        && isValidNonEmptyString(data.country, 80)
+        && isValidNonEmptyString(data.state, 80)
+        && isValidNonEmptyString(data.cropName, 100)
+        && data.inputs is map
+        && data.recommendations is map
+        && data.warnings is list && data.warnings.size() <= 20
+        && (data.warnings.size() == 0 || isValidString(data.warnings[0], 500))
+        && data.assumptions is list && data.assumptions.size() <= 20
+        && (data.assumptions.size() == 0 || isValidString(data.assumptions[0], 500))
+        && data.confidence in ['high', 'medium', 'low']
+        && data.generatedAt is timestamp
+        && isValidNonEmptyString(data.reviewedKnowledgeVersion, 40)
+        && data.reviewerStatus in ['auto_generated_from_reviewed', 'flagged_for_expert', 'expert_verified']
+        && (!('reviewerNotes' in data) || isValidString(data.reviewerNotes, 600))
+        && data.updatedAt is timestamp;
+    }
+
+    // Collection rules
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && (isOwner(userId) || isAdmin())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'country', 'state', 'preferredLanguage', 'farmName', 'totalArea', 'areaUnit', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId) && isAdmin() && isValidAdminRole(incoming(), adminId) && incoming().grantedAt == request.time;
+      allow update: if isValidId(adminId) && isAdmin() && isValidAdminRole(incoming(), adminId) && incoming().uid == existing().uid && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'email']);
+      allow delete: if isValidId(adminId) && isAdmin();
+    }
+
+    match /soilReports/{reportId} {
+      allow get: if isValidId(reportId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(reportId)
+        && isSignedIn()
+        && isValidSoilReport(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(reportId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /cropRecords/{cropId} {
+      allow get: if isValidId(cropId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(cropId)
+        && isSignedIn()
+        && isValidCropRecord(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(cropId)
+        && isSignedIn()
+        && isValidCropRecord(incoming())
+        && (existing().userId == request.auth.uid || isAdmin())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['cropName', 'variety', 'season', 'growthStage', 'sowingDate', 'area', 'areaUnit', 'country', 'state', 'updatedAt']);
+      allow delete: if isValidId(cropId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /observations/{observationId} {
+      allow get: if isValidId(observationId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(observationId)
+        && isSignedIn()
+        && isValidObservation(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/cropRecords/$(incoming().cropId))
+        && get(/databases/$(database)/documents/cropRecords/$(incoming().cropId)).data.userId == request.auth.uid;
+      allow update: if false;
+      allow delete: if isValidId(observationId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /knowledgeArticles/{articleId} {
+      allow get: if isValidId(articleId) && isSignedIn() && (existing().status == 'reviewed' || isAdmin());
+      allow list: if isSignedIn() && (resource.data.status == 'reviewed' || isAdmin());
+      allow create: if isValidId(articleId)
+        && isAdmin()
+        && isValidKnowledgeArticle(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(articleId)
+        && isAdmin()
+        && isValidKnowledgeArticle(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['topic', 'crop', 'language', 'title', 'content', 'sources', 'reviewedBy', 'reviewedAt', 'status', 'version', 'updatedAt']);
+      allow delete: if isValidId(articleId) && isAdmin();
+    }
+
+    match /approvedProducts/{productId} {
+      allow get: if isValidId(productId) && isSignedIn() && (existing().status == 'reviewed' || isAdmin());
+      allow list: if isSignedIn() && (resource.data.status == 'reviewed' || isAdmin());
+      allow create: if isValidId(productId)
+        && isAdmin()
+        && isValidApprovedProduct(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(productId)
+        && isAdmin()
+        && isValidApprovedProduct(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['activeIngredient', 'targetPest', 'crop', 'country', 'state', 'growthStage', 'formulation', 'labelDose', 'unit', 'ppe', 'reentryPrecautions', 'firstAid', 'storage', 'disposal', 'preHarvestInterval', 'restrictions', 'source', 'reviewedAt', 'status', 'updatedAt']);
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    match /advisories/{advisoryId} {
+      allow get: if isValidId(advisoryId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(advisoryId)
+        && isSignedIn()
+        && isValidAdvisory(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().reviewerStatus in ['auto_generated_from_reviewed', 'flagged_for_expert']
+        && incoming().generatedAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(advisoryId)
+        && isSignedIn()
+        && isValidAdvisory(incoming())
+        && incoming().userId == existing().userId
+        && incoming().generatedAt == existing().generatedAt
+        && incoming().reviewedKnowledgeVersion == existing().reviewedKnowledgeVersion
+        && incoming().inputs == existing().inputs
+        && incoming().recommendations == existing().recommendations
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['reviewerStatus', 'reviewerNotes', 'updatedAt'])) ||
+          (existing().userId == request.auth.uid && existing().reviewerStatus == 'auto_generated_from_reviewed' && incoming().reviewerStatus == 'flagged_for_expert' && incoming().diff(existing()).affectedKeys().hasOnly(['reviewerStatus', 'updatedAt']))
+        );
+      allow delete: if isValidId(advisoryId) && isAdmin();
+    }
+  }
+}

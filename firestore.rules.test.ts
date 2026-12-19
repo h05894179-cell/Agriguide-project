@@ -1,0 +1,103 @@
+/**
+ * Security Rules Verification Spec for Krishi Suraksha ("Dirty Dozen" Payloads)
+ * Intended for validation against Firebase Rules Unit Testing / Emulator Suite.
+ */
+
+export const DIRTY_DOZEN_CASES = [
+  {
+    name: '1. Unverified email admin spoof',
+    collection: 'approvedProducts',
+    operation: 'create',
+    auth: { uid: 'spoof1', token: { email: 'h05894179@gmail.com', email_verified: false } },
+    payload: { activeIngredient: 'FakeChem', status: 'reviewed' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '2. Owner spoofing on soilReports',
+    collection: 'soilReports',
+    operation: 'create',
+    auth: { uid: 'farmerA', token: { email: 'a@example.com', email_verified: true } },
+    payload: { userId: 'farmerB', farmId: 'farm1', reportDate: '2026-12-01', extractionConfidence: 'manual', sourceType: 'manual' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '3. Impossible soil pH (25)',
+    collection: 'soilReports',
+    operation: 'create',
+    auth: { uid: 'farmerA', token: { email: 'a@example.com', email_verified: true } },
+    payload: { userId: 'farmerA', farmId: 'farm1', reportDate: '2026-12-01', ph: 25, extractionConfidence: 'manual', sourceType: 'manual' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '4. Shadow field injection on cropRecords',
+    collection: 'cropRecords',
+    operation: 'create',
+    auth: { uid: 'farmerA', token: { email: 'a@example.com', email_verified: true } },
+    payload: { userId: 'farmerA', farmId: 'farm1', cropName: 'Tomato', season: 'Kharif', growthStage: 'Flowering', area: 2, areaUnit: 'acres', country: 'India', state: 'Maharashtra', isApproved: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '5. Orphaned observation referencing missing cropId',
+    collection: 'observations',
+    operation: 'create',
+    auth: { uid: 'farmerA', token: { email: 'a@example.com', email_verified: true } },
+    payload: { userId: 'farmerA', cropId: 'nonexistent_crop', symptom: 'Leaf curl', severity: 'moderate', observedAt: '2026-12-10', confidence: 'medium' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '6. Cross-user observation hijack',
+    collection: 'observations',
+    operation: 'create',
+    auth: { uid: 'farmerA', token: { email: 'a@example.com', email_verified: true } },
+    payload: { userId: 'farmerA', cropId: 'farmerB_crop', symptom: 'Leaf curl', severity: 'moderate', observedAt: '2026-12-10', confidence: 'medium' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '7. Farmer self-promotion to admin',
+    collection: 'admins',
+    operation: 'create',
+    auth: { uid: 'farmerA', token: { email: 'a@example.com', email_verified: true } },
+    payload: { uid: 'farmerA', email: 'a@example.com', role: 'admin' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '8. Farmer creating unverified approvedProducts record',
+    collection: 'approvedProducts',
+    operation: 'create',
+    auth: { uid: 'farmerA', token: { email: 'a@example.com', email_verified: true } },
+    payload: { activeIngredient: 'Monocrotophos', status: 'reviewed' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '9. Farmer forging expert_verified on advisory',
+    collection: 'advisories',
+    operation: 'update',
+    auth: { uid: 'farmerA', token: { email: 'a@example.com', email_verified: true } },
+    payload: { reviewerStatus: 'expert_verified' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '10. Cross-tenant PII read on users',
+    collection: 'users',
+    operation: 'get',
+    auth: { uid: 'farmerA', token: { email: 'a@example.com', email_verified: true } },
+    targetId: 'farmerB',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '11. Oversized ID poisoning (> 128 chars)',
+    collection: 'cropRecords',
+    operation: 'create',
+    auth: { uid: 'farmerA', token: { email: 'a@example.com', email_verified: true } },
+    targetId: 'x'.repeat(200),
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '12. Client-forged timestamp on soilReports',
+    collection: 'soilReports',
+    operation: 'create',
+    auth: { uid: 'farmerA', token: { email: 'a@example.com', email_verified: true } },
+    payload: { userId: 'farmerA', farmId: 'farm1', reportDate: '2026-12-01', createdAt: '2020-01-01T00:00:00Z' },
+    expected: 'PERMISSION_DENIED',
+  },
+];

@@ -1,0 +1,503 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private farmer profile storing regional context and farm unit preferences without exposing phone numbers or exact GPS coordinates.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth user ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the farmer or student.",
+          "maxLength": 120
+        },
+        "country": {
+          "type": "string",
+          "description": "Country for location-specific pesticide regulations.",
+          "maxLength": 80
+        },
+        "state": {
+          "type": "string",
+          "description": "State or province for local agricultural recommendations.",
+          "maxLength": 80
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "description": "Preferred language for advisories and learning cards.",
+          "maxLength": 40
+        },
+        "farmName": {
+          "type": "string",
+          "description": "Optional non-identifying plot or farm label.",
+          "maxLength": 120
+        },
+        "totalArea": {
+          "type": "number",
+          "description": "Total cultivated area."
+        },
+        "areaUnit": {
+          "type": "string",
+          "enum": ["acres", "hectares", "bigha"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "country", "state", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Authorized agricultural reviewer or system administrator record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "role": {
+          "type": "string",
+          "enum": ["reviewer", "admin"]
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "role", "grantedAt"]
+    },
+    "SoilReport": {
+      "title": "SoilReport",
+      "description": "Dated soil test report with validated chemistry values and extraction confidence.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "farmId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reportDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "ph": {
+          "type": "number",
+          "description": "Soil pH between 0 and 14."
+        },
+        "organicCarbon": {
+          "type": "number"
+        },
+        "nitrogen": {
+          "type": "number"
+        },
+        "phosphorus": {
+          "type": "number"
+        },
+        "potassium": {
+          "type": "number"
+        },
+        "electricalConductivity": {
+          "type": "number"
+        },
+        "micronutrients": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "units": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "laboratoryName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "extractionConfidence": {
+          "type": "string",
+          "enum": ["high", "medium", "low", "manual"]
+        },
+        "unreadableFields": {
+          "type": "array",
+          "description": "List of field names that could not be read reliably."
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["manual", "image_ocr"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "farmId", "reportDate", "extractionConfidence", "sourceType", "createdAt"]
+    },
+    "CropRecord": {
+      "title": "CropRecord",
+      "description": "Cultivated crop plot context including variety, growth stage, and location.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "farmId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cropName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "variety": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "season": {
+          "type": "string",
+          "enum": ["Kharif", "Rabi", "Zaid", "Perennial", "Year-round"]
+        },
+        "growthStage": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "sowingDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "area": {
+          "type": "number"
+        },
+        "areaUnit": {
+          "type": "string",
+          "enum": ["acres", "hectares", "bigha"]
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "state": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "farmId", "cropName", "season", "growthStage", "area", "areaUnit", "country", "state", "createdAt", "updatedAt"]
+    },
+    "Observation": {
+      "title": "Observation",
+      "description": "Field pest or symptom observation linked to a crop record.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cropId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "symptom": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "pestName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["none", "low", "moderate", "high"]
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "observedAt": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "confidence": {
+          "type": "string",
+          "enum": ["high", "medium", "low"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "cropId", "symptom", "severity", "observedAt", "confidence", "createdAt"]
+    },
+    "KnowledgeArticle": {
+      "title": "KnowledgeArticle",
+      "description": "Human-reviewed organic farming and IPM educational article.",
+      "type": "object",
+      "properties": {
+        "topic": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "crop": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "sources": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "reviewedBy": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "reviewedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "reviewed", "archived"]
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["topic", "crop", "language", "title", "content", "sources", "reviewedBy", "reviewedAt", "status", "version", "createdAt", "updatedAt"]
+    },
+    "ApprovedProduct": {
+      "title": "ApprovedProduct",
+      "description": "Human-reviewed agricultural input or registered pesticide record with mandatory PPE and pre-harvest interval.",
+      "type": "object",
+      "properties": {
+        "activeIngredient": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "targetPest": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "crop": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "state": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "growthStage": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "formulation": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "labelDose": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "unit": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "ppe": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "reentryPrecautions": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "firstAid": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "storage": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "disposal": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "preHarvestInterval": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "restrictions": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "reviewedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["reviewed", "pending_review", "suspended", "banned"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["activeIngredient", "targetPest", "crop", "country", "state", "formulation", "labelDose", "unit", "ppe", "firstAid", "preHarvestInterval", "restrictions", "source", "reviewedAt", "status", "createdAt", "updatedAt"]
+    },
+    "Advisory": {
+      "title": "Advisory",
+      "description": "Auditable advisory record capturing inputs, knowledge version, structured recommendations, warnings, and reviewer status.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "state": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "cropName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "recommendations": {
+          "type": "object"
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "assumptions": {
+          "type": "array"
+        },
+        "confidence": {
+          "type": "string",
+          "enum": ["high", "medium", "low"]
+        },
+        "generatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reviewedKnowledgeVersion": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "reviewerStatus": {
+          "type": "string",
+          "enum": ["auto_generated_from_reviewed", "flagged_for_expert", "expert_verified"]
+        },
+        "reviewerNotes": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "country", "state", "cropName", "inputs", "recommendations", "warnings", "assumptions", "confidence", "generatedAt", "reviewedKnowledgeVersion", "reviewerStatus", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private farmer profile scoped strictly to owner or verified admin."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Reviewer and admin authorization list."
+    },
+    "/soilReports/{reportId}": {
+      "schema": { "$ref": "#/entities/SoilReport" },
+      "description": "Farmer soil test reports with date history and validated nutrient ranges."
+    },
+    "/cropRecords/{cropId}": {
+      "schema": { "$ref": "#/entities/CropRecord" },
+      "description": "Farmer crop plot records."
+    },
+    "/observations/{observationId}": {
+      "schema": { "$ref": "#/entities/Observation" },
+      "description": "Field pest or symptom observations linked to crop records."
+    },
+    "/knowledgeArticles/{articleId}": {
+      "schema": { "$ref": "#/entities/KnowledgeArticle" },
+      "description": "Reviewed organic farming and IPM knowledge articles."
+    },
+    "/approvedProducts/{productId}": {
+      "schema": { "$ref": "#/entities/ApprovedProduct" },
+      "description": "Reviewed regulatory product registry with mandatory PPE and PHI."
+    },
+    "/advisories/{advisoryId}": {
+      "schema": { "$ref": "#/entities/Advisory" },
+      "description": "Audit trail of generated advisories and reviewer status."
+    }
+  }
+}
